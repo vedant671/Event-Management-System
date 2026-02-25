@@ -1,0 +1,13 @@
+# Root .gitignore
+node_modules/
+.env
+.env.local
+dist/
+build/
+*.log
+*.sqlite
+.DS_Store
+.idea/
+.vscode/
+.antigravity/
+.gemini/

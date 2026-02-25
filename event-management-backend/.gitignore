@@ -1,0 +1,8 @@
+# Backend .gitignore
+node_modules/
+dist/
+.env
+.env.local
+*.log
+*.sqlite
+database/*.sqlite
