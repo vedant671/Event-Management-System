@@ -28,7 +28,6 @@ const Dashboard = () => {
                 setEvents(eventsList);
 
                 // Calculate aggregated stats
-                const totalTickets = eventsList.reduce((acc, curr) => acc + (curr.currentAttendees || 0), 0); // Using currentAttendees as a proxy for now or tickets count
                 const earnings = eventsList.reduce((acc, curr) => acc + Number(curr.organizerEarnings || 0), 0);
 
                 setStats({

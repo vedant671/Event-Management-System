@@ -251,7 +251,7 @@ CREATE TABLE payments (
     amount DECIMAL(10, 2) NOT NULL,
     currency VARCHAR(3) DEFAULT 'USD',
     payment_method VARCHAR(50),
-    provider ENUM('stripe', 'razorpay', 'paypal', 'manual') NOT NULL,
+    provider ENUM('razorpay', 'manual') NOT NULL,
     provider_payment_id VARCHAR(255),
     provider_customer_id VARCHAR(255),
     status ENUM('pending', 'processing', 'succeeded', 'failed', 'refunded', 'partially_refunded') DEFAULT 'pending',

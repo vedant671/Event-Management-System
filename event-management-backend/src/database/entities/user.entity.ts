@@ -1,110 +1,114 @@
 import {
-    Entity,
-    PrimaryColumn,
-    Column,
-    CreateDateColumn,
-    UpdateDateColumn,
-    ManyToMany,
-    JoinTable,
-    OneToMany,
-    BeforeInsert,
-} from 'typeorm';
-import { Exclude } from 'class-transformer';
-import { v4 as uuidv4 } from 'uuid';
-import { Role } from './role.entity';
-import { Event } from './event.entity';
-import { Order } from './order.entity';
-import { Ticket } from './ticket.entity';
-import { Notification } from './notification.entity';
-import { Feedback } from './feedback.entity';
+  Entity,
+  PrimaryColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  OneToMany,
+  BeforeInsert,
+} from "typeorm";
+import { Exclude } from "class-transformer";
+import { v4 as uuidv4 } from "uuid";
+import { Event } from "./event.entity";
+import { Order } from "./order.entity";
+import { Ticket } from "./ticket.entity";
+import { Notification } from "./notification.entity";
+import { Feedback } from "./feedback.entity";
 
-@Entity('users')
+@Entity("users")
 export class User {
-    @PrimaryColumn('varchar', { length: 36 })
-    id: string;
+  @PrimaryColumn("varchar", { length: 36 })
+  id: string;
 
-    @Column({ unique: true, type: 'varchar', length: 255 })
-    email: string;
+  @Column({ unique: true, type: "varchar", length: 255 })
+  email: string;
 
-    @Column({ name: 'password_hash', type: 'varchar', length: 255 })
-    @Exclude()
-    passwordHash: string;
+  @Column({ name: "password_hash", type: "varchar", length: 255 })
+  @Exclude()
+  passwordHash: string;
 
-    @Column({ name: 'first_name', type: 'varchar', length: 100 })
-    firstName: string;
+  @Column({ name: "first_name", type: "varchar", length: 100 })
+  firstName: string;
 
-    @Column({ name: 'last_name', type: 'varchar', length: 100 })
-    lastName: string;
+  @Column({ name: "last_name", type: "varchar", length: 100 })
+  lastName: string;
 
-    @Column({ type: 'varchar', length: 20, nullable: true })
-    phone?: string | null;
+  @Column({ name: "phone_number", type: "varchar", length: 20, nullable: true })
+  phoneNumber?: string | null;
 
-    @Column({ name: 'avatar_url', type: 'varchar', length: 500, nullable: true })
-    avatarUrl?: string | null;
+  @Column({ name: "avatar_url", type: "varchar", length: 500, nullable: true })
+  avatarUrl?: string | null;
 
-    @Column({ name: 'email_verified', type: 'boolean', default: false })
-    emailVerified: boolean;
+  @Column({ name: "is_active", type: "boolean", default: true })
+  isActive: boolean;
 
-    @Column({ name: 'email_verified_at', type: 'datetime', nullable: true })
-    emailVerifiedAt?: Date | null;
+  @Column({ type: "varchar", default: "user" })
+  role: string;
 
-    @Column({ name: 'is_active', type: 'boolean', default: true })
-    isActive: boolean;
+  @Column({ name: "last_login_at", type: "datetime", nullable: true })
+  lastLoginAt?: Date | null;
 
-    @Column({ name: 'last_login_at', type: 'datetime', nullable: true })
-    lastLoginAt?: Date | null;
+  @Column({
+    name: "refresh_token_hash",
+    type: "varchar",
+    length: 255,
+    nullable: true,
+  })
+  @Exclude()
+  refreshTokenHash?: string | null;
 
-    @Column({ name: 'refresh_token_hash', type: 'varchar', length: 255, nullable: true })
-    @Exclude()
-    refreshTokenHash?: string | null;
+  @Column({ unique: true, type: "varchar", length: 255, nullable: true })
+  username?: string | null;
 
-    @Column({ name: 'reset_password_token', type: 'varchar', length: 255, nullable: true })
-    @Exclude()
-    resetPasswordToken?: string | null;
+  @Column({ name: "security_question", type: "varchar", length: 255, nullable: true })
+  securityQuestion?: string | null;
 
-    @Column({ name: 'reset_password_expires', type: 'datetime', nullable: true })
-    @Exclude()
-    resetPasswordExpires?: Date | null;
+  @Column({ name: "security_answer", type: "varchar", length: 255, nullable: true })
+  @Exclude()
+  securityAnswer?: string | null;
 
-    @CreateDateColumn({ name: 'created_at' })
-    createdAt: Date;
+  @Column({ name: "reset_password_token", type: "varchar", length: 255, nullable: true })
+  @Exclude()
+  resetPasswordToken?: string | null;
 
-    @UpdateDateColumn({ name: 'updated_at' })
-    updatedAt: Date;
+  @Column({ name: "reset_password_expires", type: "datetime", nullable: true })
+  @Exclude()
+  resetPasswordExpires?: Date | null;
 
-    // Relations
-    @ManyToMany('Role', (role: Role) => role.users)
-    @JoinTable({
-        name: 'user_roles',
-        joinColumn: { name: 'user_id', referencedColumnName: 'id' },
-        inverseJoinColumn: { name: 'role_id', referencedColumnName: 'id' },
-    })
-    roles: Role[];
 
-    @OneToMany('Event', (event: Event) => event.organizer)
-    organizedEvents: Event[];
+  @CreateDateColumn({ name: "created_at" })
+  createdAt: Date;
 
-    @OneToMany(() => Order, (order) => order.user)
-    orders: Order[];
+  @UpdateDateColumn({ name: "updated_at" })
+  updatedAt: Date;
 
-    @OneToMany(() => Ticket, (ticket) => ticket.holder)
-    tickets: Ticket[];
+  // Relations
 
-    @OneToMany(() => Notification, (notification) => notification.user)
-    notifications: Notification[];
+  @OneToMany("Event", (event: Event) => event.organizer)
+  organizedEvents: Event[];
 
-    @OneToMany(() => Feedback, (feedback) => feedback.user)
-    feedbacks: Feedback[];
+  @OneToMany(() => Order, (order) => order.user)
+  orders: Order[];
 
-    @BeforeInsert()
-    generateId() {
-        if (!this.id) {
-            this.id = uuidv4();
-        }
+  @OneToMany(() => Ticket, (ticket) => ticket.holder)
+  tickets: Ticket[];
+
+  @OneToMany(() => Notification, (notification) => notification.user)
+  notifications: Notification[];
+
+  @OneToMany(() => Feedback, (feedback) => feedback.user)
+  feedbacks: Feedback[];
+
+  @BeforeInsert()
+  generateId() {
+    if (!this.id) {
+      this.id = uuidv4();
     }
+  }
 
-    // Virtual property
-    get fullName(): string {
-        return `${this.firstName} ${this.lastName}`;
-    }
+  // Virtual property
+  get fullName(): string {
+    return `${this.firstName} ${this.lastName}`;
+  }
 }
+

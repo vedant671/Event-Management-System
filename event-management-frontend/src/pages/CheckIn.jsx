@@ -35,13 +35,14 @@ const CheckIn = () => {
             handleCheckIn(decodedText);
         }
 
-        function onScanFailure(error) {
+        function onScanFailure() {
             // console.warn(`Code scan error = ${error}`);
         }
 
         return () => {
             scanner.clear().catch(error => console.error("Failed to clear scanner", error));
         };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [eventId]);
 
     const handleCheckIn = async (qrCode) => {

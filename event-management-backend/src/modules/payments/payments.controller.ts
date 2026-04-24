@@ -1,50 +1,74 @@
 import {
-    Controller,
-    Post,
-    Body,
-    Param,
-    Headers,
-    Req,
-    UseGuards,
-    RawBodyRequest,
-} from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Request } from 'express';
+  Controller,
+  Post,
+  Body,
+  Req,
+  UseGuards,
+} from "@nestjs/common";
+import { ApiTags, ApiOperation, ApiBearerAuth } from "@nestjs/swagger";
 
-import { PaymentsService } from './payments.service';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { PaymentsService } from "./payments.service";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 
-@ApiTags('Payments')
-@Controller()
+import { OrdersService } from "../orders/orders.service";
+import { CreateOrderDto } from "../orders/dto/create-order.dto";
+
+@ApiTags("Payments")
+@Controller("payments")
 export class PaymentsController {
-    constructor(private readonly paymentsService: PaymentsService) { }
+  constructor(
+    private readonly paymentsService: PaymentsService,
+    private readonly ordersService: OrdersService,
+  ) {}
 
-    @Post('orders/:orderId/pay')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth('JWT-auth')
-    @ApiOperation({ summary: 'Create payment intent for an order' })
-    async createPaymentIntent(@Param('orderId') orderId: string) {
-        return this.paymentsService.createPaymentIntent(orderId);
+  @Post("create-checkout-session")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth("JWT-auth")
+  @ApiOperation({ summary: "Create internal order and Stripe Checkout Session" })
+  async createCheckoutSession(
+    @Body() createOrderDto: CreateOrderDto,
+    @Body("success_url") success_url: string,
+    @Body("cancel_url") cancel_url: string,
+    @Req() req: any,
+  ) {
+    // 1. Create Internal Order
+    const order = await this.ordersService.create(createOrderDto, req.user.id);
+
+    // 2. If free event, order is already completed
+    if (Number(order.totalAmount) <= 0) {
+      return {
+        url: null,
+        free: true,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+      };
     }
 
-    @Post('webhooks/stripe')
-    @ApiOperation({ summary: 'Stripe webhook handler' })
-    async handleStripeWebhook(
-        @Headers('stripe-signature') signature: string,
-        @Req() req: RawBodyRequest<Request>,
-    ) {
-        await this.paymentsService.handleStripeWebhook(signature, req.rawBody!);
-        return { received: true };
-    }
+    // 3. Create Stripe Checkout Session
+    const session = await this.paymentsService.createCheckoutSession(
+      order.id,
+      success_url,
+      cancel_url,
+    );
 
-    @Post('payments/:id/refund')
-    @UseGuards(JwtAuthGuard)
-    @ApiBearerAuth('JWT-auth')
-    @ApiOperation({ summary: 'Refund a payment' })
-    async refundPayment(
-        @Param('id') id: string,
-        @Body('amount') amount?: number,
-    ) {
-        return this.paymentsService.refundPayment(id, amount);
-    }
+    return {
+      url: session.url,
+      sessionId: session.sessionId,
+      orderId: order.id,
+      free: false,
+    };
+  }
+
+  @Post("verify-session")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth("JWT-auth")
+  @ApiOperation({ summary: "Verify Stripe Checkout Session payment" })
+  async verifySession(
+    @Body() body: { sessionId: string },
+  ) {
+    const isValid = await this.paymentsService.verifySession(
+      body.sessionId,
+    );
+    return { success: isValid };
+  }
 }

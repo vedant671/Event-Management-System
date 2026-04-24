@@ -1,13 +1,11 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useParams, Link } from 'react-router-dom';
 import api from '../api/axios';
 import { Calendar, MapPin, Clock, User, ArrowLeft, Loader2 } from 'lucide-react';
 
 const EventDetails = () => {
     const { id } = useParams();
-    const { currentUser } = useAuth();
-    const navigate = useNavigate();
+    // Removed unused useAuth and useNavigate
     const [event, setEvent] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -48,29 +46,36 @@ const EventDetails = () => {
     return (
         <div className="bg-white min-h-screen pb-12">
             {/* Hero Banner */}
-            <div className="relative h-64 md:h-96 w-full bg-gray-900">
+            <div className="relative h-[400px] md:h-[500px] w-full overflow-hidden bg-gray-900 sm:rounded-b-[2rem] shadow-2xl">
                 {event.imageUrl && (
                     <img
                         src={event.imageUrl}
                         alt={event.title}
-                        className="w-full h-full object-cover opacity-60"
+                        className="w-full h-full object-cover opacity-70"
                     />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-gray-950 via-gray-900/40 to-transparent" />
 
-                <div className="absolute top-4 left-4">
-                    <Link to="/events" className="inline-flex items-center px-4 py-2 rounded-full bg-white/20 backdrop-blur-md text-white hover:bg-white/30 transition-colors text-sm font-medium">
+                <div className="absolute top-6 left-6 z-20">
+                    <Link to="/events" className="inline-flex items-center px-5 py-2.5 rounded-full bg-black/30 backdrop-blur-md text-white border border-white/20 hover:bg-black/50 transition-all text-sm font-bold shadow-lg">
                         <ArrowLeft className="mr-2 h-4 w-4" />
                         Back to events
                     </Link>
                 </div>
 
-                <div className="absolute bottom-0 left-0 w-full p-6 md:p-12">
+                <div className="absolute bottom-0 left-0 w-full p-8 md:p-16 z-10">
                     <div className="max-w-7xl mx-auto">
-                        <span className="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-bold uppercase tracking-wide mb-4 inline-block">
-                            {event.category}
-                        </span>
-                        <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-4 shadow-sm">
+                        <div className="flex flex-wrap gap-2 mb-6">
+                            <span className="px-4 py-1.5 rounded-full bg-indigo-600 text-white text-xs font-bold uppercase tracking-widest shadow-lg">
+                                {event.category}
+                            </span>
+                            {event.isDemo && (
+                                <span className="px-4 py-1.5 rounded-full bg-amber-500 text-white text-xs font-bold uppercase tracking-widest shadow-lg">
+                                    Demo Event
+                                </span>
+                            )}
+                        </div>
+                        <h1 className="text-4xl md:text-6xl font-black text-white mb-4 leading-tight drop-shadow-md">
                             {event.title}
                         </h1>
                     </div>
@@ -104,63 +109,60 @@ const EventDetails = () => {
 
                     {/* Sidebar / Ticket Card */}
                     <div className="lg:col-span-1">
-                        <div className="bg-white rounded-lg shadow-lg border border-gray-100 p-6 sticky top-24">
-                            <h3 className="text-lg font-bold text-gray-900 mb-6">Event Details</h3>
+                        <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-8 sticky top-24 transform transition-all hover:scale-[1.01]">
+                            <h3 className="text-xl font-black text-gray-900 mb-8 border-b border-gray-100 pb-4">Event Details</h3>
 
-                            <div className="space-y-4 mb-8">
-                                <div className="flex items-start">
-                                    <Calendar className="h-5 w-5 text-indigo-600 mt-0.5 mr-3" />
+                            <div className="space-y-6 mb-10">
+                                <div className="flex items-start group">
+                                    <div className="p-3 bg-indigo-50 rounded-xl mr-4 group-hover:bg-indigo-100 transition-colors">
+                                        <Calendar className="h-6 w-6 text-indigo-600" />
+                                    </div>
                                     <div>
-                                        <p className="font-medium text-gray-900">Date</p>
-                                        <p className="text-gray-500">{new Date(event.startDate).toLocaleDateString()}</p>
+                                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Date</p>
+                                        <p className="text-gray-900 font-bold text-lg">{new Date(event.startDate).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
                                     </div>
                                 </div>
 
-                                <div className="flex items-start">
-                                    <Clock className="h-5 w-5 text-indigo-600 mt-0.5 mr-3" />
+                                <div className="flex items-start group">
+                                    <div className="p-3 bg-indigo-50 rounded-xl mr-4 group-hover:bg-indigo-100 transition-colors">
+                                        <Clock className="h-6 w-6 text-indigo-600" />
+                                    </div>
                                     <div>
-                                        <p className="font-medium text-gray-900">Time</p>
-                                        <p className="text-gray-500">{event.startTime}</p>
+                                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Time</p>
+                                        <p className="text-gray-900 font-bold text-lg">{event.startTime || 'Check description'}</p>
                                     </div>
                                 </div>
 
-                                <div className="flex items-start">
-                                    <MapPin className="h-5 w-5 text-indigo-600 mt-0.5 mr-3" />
+                                <div className="flex items-start group">
+                                    <div className="p-3 bg-indigo-50 rounded-xl mr-4 group-hover:bg-indigo-100 transition-colors">
+                                        <MapPin className="h-6 w-6 text-indigo-600" />
+                                    </div>
                                     <div>
-                                        <p className="font-medium text-gray-900">Location</p>
-                                        <p className="text-gray-500">{event.location}</p>
+                                        <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Location</p>
+                                        <p className="text-gray-900 font-bold text-lg">{event.location}</p>
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="border-t border-gray-200 pt-6">
-                                <div className="mb-4">
-                                    <p className="text-sm text-gray-500 mb-2">Ticket Prices</p>
+                            <div className="space-y-4 pt-8 border-t border-gray-100">
+                                <div className="space-y-3">
+                                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Select Ticket</p>
                                     {event.ticketTypes && event.ticketTypes.map(ticket => (
-                                        <div key={ticket.id} className="flex justify-between items-center mb-1">
-                                            <span className="text-gray-900 font-medium">{ticket.name}</span>
-                                            <span className="text-indigo-600 font-bold">
-                                                {Number(ticket.price) === 0 ? 'Free' : `$${ticket.price}`}
+                                        <div key={ticket.id} className="flex justify-between items-center p-4 bg-gray-50 rounded-2xl border border-gray-100">
+                                            <span className="text-gray-900 font-bold text-sm">{ticket.name}</span>
+                                            <span className="text-indigo-600 font-black text-lg">
+                                                {Number(ticket.price) === 0 ? 'FREE' : `₹${ticket.price}`}
                                             </span>
                                         </div>
                                     ))}
                                 </div>
 
-                                {event.isDemo ? (
-                                    <button
-                                        disabled
-                                        className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-gray-400 cursor-not-allowed"
-                                    >
-                                        Booking Disabled for Demo
-                                    </button>
-                                ) : (
-                                    <Link
-                                        to={`/book-ticket/${event.id}`}
-                                        className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors"
-                                    >
-                                        Get Tickets
-                                    </Link>
-                                )}
+                                <Link
+                                    to={`/book/${event.id}`}
+                                    className="w-full mt-6 flex justify-center py-4 px-4 border border-transparent rounded-2xl shadow-xl text-lg font-bold text-white bg-indigo-600 hover:bg-indigo-700 hover:shadow-indigo-200 transition-all active:scale-95"
+                                >
+                                    Get Tickets Now
+                                </Link>
                             </div>
                         </div>
                     </div>

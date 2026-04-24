@@ -3,6 +3,7 @@ import api from '../api/axios';
 
 const AuthContext = createContext();
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
     return useContext(AuthContext);
 };
@@ -21,7 +22,6 @@ export const AuthProvider = ({ children }) => {
                     setCurrentUser(response.data);
                 } catch (error) {
                     console.error("Session restoration failed:", error);
-                    // Interceptor will handle refresh, but if both fail:
                     localStorage.removeItem('accessToken');
                     setCurrentUser(null);
                 }
@@ -43,48 +43,40 @@ export const AuthProvider = ({ children }) => {
         if (import.meta.env.VITE_USE_MOCK_AUTH === 'true') {
             const mockUser = { id: 'mock-user-123', email, firstName: 'Mock', lastName: 'User', roles: [{ name: 'organizer' }] };
             setCurrentUser(mockUser);
-            return;
+            return mockUser;
         }
 
-        try {
-            const response = await api.post('/auth/login', { email, password });
-            const { user, accessToken } = response.data;
-            localStorage.setItem('accessToken', accessToken);
-            setCurrentUser(user);
-            return user;
-        } catch (error) {
-            throw error;
-        }
+        const response = await api.post('/auth/login', { email, password });
+        const { user, accessToken } = response.data;
+        localStorage.setItem('accessToken', accessToken);
+        setCurrentUser(user);
+        return user;
     };
 
-    const register = async (name, email, password, role) => {
+    // Signup does NOT auto-login. It creates the account and returns.
+    // The user is then redirected to login page to sign in.
+    const signup = async (name, email, password, phone, username) => {
         if (import.meta.env.VITE_USE_MOCK_AUTH === 'true') {
-            const mockUser = { id: 'mock-user-123', email, firstName: name, roles: [{ name: role }] };
-            setCurrentUser(mockUser);
-            return;
+            return { message: 'Account created successfully' };
         }
 
-        try {
-            // Split name into firstName and lastName for the backend DTO
-            const names = name.split(' ');
-            const firstName = names[0];
-            const lastName = names.slice(1).join(' ') || 'User';
+        const names = name.split(' ');
+        const firstName = names[0];
+        const lastName = names.slice(1).join(' ') || 'User';
 
-            const response = await api.post('/auth/register', {
-                email,
-                password,
-                firstName,
-                lastName,
-                role: role.toLowerCase()
-            });
-            const { user, accessToken } = response.data;
-            localStorage.setItem('accessToken', accessToken);
-            setCurrentUser(user);
-            return user;
-        } catch (error) {
-            throw error;
-        }
+        const response = await api.post('/auth/signup', {
+            email,
+            username,
+            password,
+            firstName,
+            lastName,
+            phoneNumber: phone || undefined
+        });
+
+        // Do NOT set token or currentUser here. Account is created, user should login.
+        return response.data;
     };
+
 
     const logout = async () => {
         if (import.meta.env.VITE_USE_MOCK_AUTH === 'true') {
@@ -102,24 +94,27 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
-    // Placeholder for Forgot Password call
-    const forgotPassword = async (email) => {
-        return await api.post('/auth/forgot-password', { email });
+    const resetPassword = async (identity, newPassword) => {
+        return await api.post('/auth/reset-password', { identity, newPassword });
     };
 
-    // Placeholder for Reset Password call
-    const resetPassword = async (token, newPassword) => {
-        return await api.post('/auth/reset-password', { token, newPassword });
+    const updateCurrentUser = async () => {
+        try {
+            const response = await api.get('/auth/me');
+            setCurrentUser(response.data);
+        } catch (error) {
+            console.error("Failed to update current user state:", error);
+        }
     };
 
     const value = {
         currentUser,
         loading,
         login,
-        register,
+        signup,
         logout,
-        forgotPassword,
-        resetPassword
+        resetPassword,
+        updateCurrentUser,
     };
 
     if (loading) {

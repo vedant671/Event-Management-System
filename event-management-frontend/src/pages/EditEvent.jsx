@@ -102,7 +102,7 @@ const EditEvent = () => {
             const endDate = startDate;
 
             // Prune fields not in the DTO
-            const { startTime, id: eventId, organizerId, createdAt, updatedAt, organizer, category, ticketTypes: currentTickets, ...prunedEventData } = eventData;
+            const { startTime: _startTime, id: _eventId, organizerId: _organizerId, createdAt: _createdAt, updatedAt: _updatedAt, organizer: _organizer, category: _category, ticketTypes: _currentTickets, ...prunedEventData } = eventData;
 
             const eventPayload = {
                 ...prunedEventData,
@@ -254,7 +254,7 @@ const EditEvent = () => {
                                             <input type="text" value={ticket.name} onChange={(e) => updateTicket(index, 'name', e.target.value)} className="block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
                                         </div>
                                         <div className="w-full sm:w-32">
-                                            <label className="block text-xs font-medium text-gray-500 mb-1">Price ($)</label>
+                                            <label className="block text-xs font-medium text-gray-500 mb-1">Price (₹)</label>
                                             <input type="number" min="0" value={ticket.price} onChange={(e) => updateTicket(index, 'price', e.target.value)} className="block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
                                         </div>
                                         <div className="w-full sm:w-32">

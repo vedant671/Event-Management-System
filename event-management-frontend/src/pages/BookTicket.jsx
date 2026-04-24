@@ -7,7 +7,6 @@ import { Calendar, MapPin, CheckCircle, Loader2, AlertCircle } from 'lucide-reac
 const BookTicket = () => {
     const { id } = useParams(); // Event ID
     const { currentUser } = useAuth();
-    const navigate = useNavigate();
 
     const [event, setEvent] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -29,7 +28,7 @@ const BookTicket = () => {
             setAttendeeDetails({
                 name: `${currentUser.firstName || ''} ${currentUser.lastName || ''}`.trim(),
                 email: currentUser.email || '',
-                phone: currentUser.phone || ''
+                phone: currentUser.phoneNumber || ''
             });
         }
     }, [currentUser]);
@@ -43,11 +42,13 @@ const BookTicket = () => {
 
                 // Initialize selected tickets with 0
                 const initialSelection = {};
-                eventData.ticketTypes.forEach(t => initialSelection[t.id] = 0);
+                if (eventData.ticketTypes && Array.isArray(eventData.ticketTypes)) {
+                    eventData.ticketTypes.forEach(t => initialSelection[t.id] = 0);
+                }
                 setSelectedTickets(initialSelection);
             } catch (err) {
                 console.error("Error fetching event:", err);
-                setError('Failed to load event details');
+                setError('Failed to load event details. Either the event exists only in demo data or the ID is invalid.');
             } finally {
                 setLoading(false);
             }
@@ -81,29 +82,65 @@ const BookTicket = () => {
             return;
         }
 
-        try {
-            const items = Object.entries(selectedTickets)
-                .filter(([_, qty]) => qty > 0)
-                .map(([ticketTypeId, qty]) => ({
-                    ticketTypeId,
-                    quantity: qty
-                }));
+        const items = Object.entries(selectedTickets)
+            .filter(([, qty]) => qty > 0)
+            .map(([ticketTypeId, qty]) => ({
+                ticketTypeId,
+                quantity: qty
+            }));
 
-            const payload = {
+        const totalPrice = Number(calculateTotal());
+
+
+        if (totalPrice <= 0 && items.length > 0) {
+            console.warn("[BOOKING WARNING] Price is 0 for a paid flow attempt?");
+        }
+
+        try {
+            const commonPayload = {
                 eventId: id,
                 items,
+                ticketType: "General Admission", // Requirement 1: Always include
+                quantity: totalQuantity,         // Step 1: Include singular quantity
                 billingName: attendeeDetails.name,
                 billingEmail: attendeeDetails.email,
                 billingPhone: attendeeDetails.phone
             };
 
-            const response = await api.post('/orders', payload);
-            setBookingId(response.data.orderNumber || response.data.id);
-            setSuccess(true);
-            window.scrollTo(0, 0);
+            if (totalPrice > 0) {
+                // PAID EVENT: Create Stripe Checkout Session
+                const response = await api.post('/payments/create-checkout-session', {
+                    ...commonPayload,
+                    success_url: window.location.origin + '/payment-success',
+                    cancel_url: window.location.origin + '/events',
+                });
+                const data = response.data;
+
+                if (data.free) {
+                    // Backend determined it's free after calculation
+                    setBookingId(data.orderNumber || data.orderId);
+                    setSuccess(true);
+                    window.scrollTo(0, 0);
+                } else if (data.url) {
+                    // Redirect to Stripe hosted checkout page
+                    window.location.href = data.url;
+                } else {
+                    setError('Failed to create payment session. Please try again.');
+                }
+            } else {
+                // FREE EVENT: Directly create booking
+                const response = await api.post('/bookings/confirm', commonPayload);
+                const bookingData = response.data;
+                
+                setBookingId(bookingData.orderNumber || bookingData.id);
+                setSuccess(true);
+                window.scrollTo(0, 0);
+            }
         } catch (err) {
             console.error("Booking failed: ", err);
-            setError(err.response?.data?.message || 'Booking failed. Please try again.');
+            const serverMessage = err.response?.data?.message;
+            const finalMessage = Array.isArray(serverMessage) ? serverMessage[0] : serverMessage;
+            setError(finalMessage || 'Booking failed. Please try again.');
         } finally {
             setProcessing(false);
         }
@@ -119,23 +156,24 @@ const BookTicket = () => {
 
     if (success) {
         return (
-            <div className="max-w-3xl mx-auto px-4 py-16 sm:px-6 lg:px-8">
-                <div className="bg-white shadow rounded-lg p-8 text-center">
-                    <div className="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-6">
-                        <CheckCircle className="h-10 w-10 text-green-600" />
+            <div className="max-w-3xl mx-auto px-4 py-20 sm:px-6 lg:px-8">
+                <div className="bg-white shadow-2xl rounded-[2.5rem] p-12 text-center border border-gray-100">
+                    <div className="mx-auto flex items-center justify-center h-24 w-24 rounded-full bg-green-50 mb-8 border-4 border-green-100">
+                        <CheckCircle className="h-12 w-12 text-green-600" />
                     </div>
-                    <h2 className="text-3xl font-extrabold text-gray-900 mb-2">Booking Confirmed!</h2>
-                    <p className="text-lg text-gray-500 mb-6">
-                        Thank you for your purchase. Your booking reference is <span className="font-mono font-bold text-gray-900">{bookingId}</span>.
+                    <h2 className="text-4xl font-black text-gray-900 mb-4 tracking-tight">Booking Confirmed!</h2>
+                    <p className="text-xl text-gray-500 mb-10 max-w-lg mx-auto leading-relaxed">
+                        Your seats are reserved. Your booking reference is <span className="font-mono font-black text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg">{bookingId}</span>.
                     </p>
-                    <p className="text-gray-600 mb-8">
-                        A confirmation email has been sent to {attendeeDetails.email}.
-                    </p>
-                    <div className="flex justify-center space-x-4">
-                        <Link to="/events" className="inline-flex items-center px-6 py-3 border border-gray-300 shadow-sm text-base font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
-                            Browse More Events
+                    <div className="bg-gray-50 rounded-2xl p-6 mb-10 text-left border border-gray-100">
+                        <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-1">Confirmation sent to</p>
+                        <p className="text-gray-900 font-bold text-lg">{attendeeDetails.email}</p>
+                    </div>
+                    <div className="flex flex-col sm:flex-row justify-center gap-4">
+                        <Link to="/events" className="inline-flex items-center justify-center px-8 py-4 border-2 border-gray-200 shadow-sm text-lg font-bold rounded-2xl text-gray-700 bg-white hover:bg-gray-50 transition-all">
+                            Browse More
                         </Link>
-                        <Link to="/dashboard" className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700">
+                        <Link to="/dashboard" className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-bold rounded-2xl shadow-xl text-white bg-indigo-600 hover:bg-indigo-700 hover:shadow-indigo-200 transition-all">
                             View My Bookings
                         </Link>
                     </div>
@@ -155,29 +193,34 @@ const BookTicket = () => {
                 <div className="lg:col-span-2 space-y-8">
 
                     {/* Ticket Selection */}
-                    <div className="bg-white shadow rounded-lg overflow-hidden">
-                        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                            <h2 className="text-lg font-medium text-gray-900">Select Tickets</h2>
+                    <div className="bg-white shadow-xl rounded-3xl overflow-hidden border border-gray-100">
+                        <div className="px-8 py-6 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
+                            <h2 className="text-xl font-black text-gray-900 tracking-tight">Select Tickets</h2>
+                            <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full uppercase tracking-widest">Available Now</span>
                         </div>
-                        <div className="p-6 space-y-6">
+                        <div className="p-8 space-y-8">
                             {event.ticketTypes.map((ticket) => (
-                                <div key={ticket.id} className="flex items-center justify-between border-b border-gray-100 pb-4 last:border-0 last:pb-0">
+                                <div key={ticket.id} className="flex items-center justify-between p-4 rounded-2xl hover:bg-gray-50 transition-colors border border-transparent hover:border-gray-100">
                                     <div>
-                                        <h3 className="text-base font-semibold text-gray-900">{ticket.name}</h3>
-                                        <p className="text-sm text-gray-500">${ticket.price}</p>
+                                        <h3 className="text-lg font-bold text-gray-900">{ticket.name}</h3>
+                                        <p className="text-indigo-600 font-black text-xl">₹{ticket.price}</p>
                                     </div>
-                                    <div className="flex items-center space-x-3">
-                                        <label htmlFor={`ticket-${ticket.id}`} className="sr-only">Quantity</label>
-                                        <select
-                                            id={`ticket-${ticket.id}`}
-                                            value={selectedTickets[ticket.id] || 0}
-                                            onChange={(e) => handleQuantityChange(ticket.id, e.target.value)}
-                                            className="block w-20 pl-3 pr-8 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                                    <div className="flex items-center space-x-4 bg-white p-2 rounded-xl shadow-sm border border-gray-200">
+                                        <button 
+                                            onClick={() => handleQuantityChange(ticket.id, (selectedTickets[ticket.id] || 0) - 1)}
+                                            className="w-10 h-10 flex items-center justify-center rounded-lg bg-gray-50 text-gray-600 hover:bg-gray-100 font-bold transition-all"
                                         >
-                                            {[...Array(11).keys()].map(num => (
-                                                <option key={num} value={num}>{num}</option>
-                                            ))}
-                                        </select>
+                                            -
+                                        </button>
+                                        <span className="w-8 text-center font-black text-lg text-gray-900">
+                                            {selectedTickets[ticket.id] || 0}
+                                        </span>
+                                        <button 
+                                            onClick={() => handleQuantityChange(ticket.id, (selectedTickets[ticket.id] || 0) + 1)}
+                                            className="w-10 h-10 flex items-center justify-center rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 font-bold shadow-lg shadow-indigo-100 transition-all"
+                                        >
+                                            +
+                                        </button>
                                     </div>
                                 </div>
                             ))}
@@ -259,7 +302,7 @@ const BookTicket = () => {
                                 return (
                                     <div key={ticketId} className="flex justify-between text-sm">
                                         <span className="text-gray-600">{quantity} x {ticket?.name}</span>
-                                        <span className="font-medium">${(ticket?.price * quantity).toFixed(2)}</span>
+                                        <span className="font-medium">₹{(ticket?.price * quantity).toFixed(2)}</span>
                                     </div>
                                 );
                             })}
@@ -271,7 +314,7 @@ const BookTicket = () => {
                         <div className="border-t border-gray-200 pt-4 mb-6">
                             <div className="flex justify-between text-base font-bold text-gray-900">
                                 <span>Total</span>
-                                <span>${calculateTotal().toFixed(2)}</span>
+                                <span>₹{calculateTotal().toFixed(2)}</span>
                             </div>
                         </div>
 

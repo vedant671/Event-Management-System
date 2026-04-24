@@ -5,7 +5,7 @@ import api from '../api/axios';
 import { Calendar, MapPin, Image as ImageIcon, Plus, Trash2, Loader2, CheckCircle } from 'lucide-react';
 
 const CreateEvent = () => {
-    const { currentUser } = useAuth();
+    const { currentUser, updateCurrentUser } = useAuth();
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [step, setStep] = useState(1);
@@ -77,7 +77,7 @@ const CreateEvent = () => {
             const endDate = startDate;
 
             // Prune fields not in the DTO
-            const { startTime, ...prunedEventData } = eventData;
+            const { startTime: _startTime, ...prunedEventData } = eventData;
 
             const eventPayload = {
                 ...prunedEventData,
@@ -91,6 +91,7 @@ const CreateEvent = () => {
             };
 
             await api.post('/events', eventPayload);
+            await updateCurrentUser(); // Refresh local auth context to grab 'organizer' role
             navigate('/dashboard');
         } catch (err) {
             console.error(err);
@@ -129,21 +130,21 @@ const CreateEvent = () => {
                     <div className="space-y-6">
                         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                             <div className="sm:col-span-2">
-                                <label className="block text-sm font-medium text-gray-700">Event Title</label>
+                                <label className="block text-sm font-semibold text-gray-700">Event Title</label>
                                 <input
                                     type="text"
                                     name="title"
                                     required
                                     value={eventData.title}
                                     onChange={handleInputChange}
-                                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                                    placeholder="e.g. Tech Conference 2024"
+                                    className="mt-1.5 block w-full px-4 py-3 border border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all"
+                                    placeholder="e.g. Global Tech Conference 2024"
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700">Date</label>
-                                <div className="mt-1 relative rounded-md shadow-sm">
+                                <label className="block text-sm font-semibold text-gray-700">Date</label>
+                                <div className="mt-1.5 relative rounded-xl shadow-sm">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                         <Calendar className="h-5 w-5 text-gray-400" />
                                     </div>
@@ -153,26 +154,26 @@ const CreateEvent = () => {
                                         required
                                         value={eventData.startDate}
                                         onChange={handleInputChange}
-                                        className="pl-10 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                        className="pl-10 block w-full px-4 py-3 border border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all"
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700">Time</label>
+                                <label className="block text-sm font-semibold text-gray-700">Time</label>
                                 <input
                                     type="time"
                                     name="startTime"
                                     required
                                     value={eventData.startTime}
                                     onChange={handleInputChange}
-                                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                    className="mt-1.5 block w-full px-4 py-3 border border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all"
                                 />
                             </div>
 
                             <div className="sm:col-span-2">
-                                <label className="block text-sm font-medium text-gray-700">Location</label>
-                                <div className="mt-1 relative rounded-md shadow-sm">
+                                <label className="block text-sm font-semibold text-gray-700">Location</label>
+                                <div className="mt-1.5 relative rounded-xl shadow-sm">
                                     <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                         <MapPin className="h-5 w-5 text-gray-400" />
                                     </div>
@@ -182,37 +183,37 @@ const CreateEvent = () => {
                                         required
                                         value={eventData.location}
                                         onChange={handleInputChange}
-                                        className="pl-10 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                        className="pl-10 block w-full px-4 py-3 border border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all"
                                         placeholder="e.g. Moscone Center, San Francisco"
                                     />
                                 </div>
                             </div>
 
                             <div className="sm:col-span-2">
-                                <label className="block text-sm font-medium text-gray-700">Description</label>
+                                <label className="block text-sm font-semibold text-gray-700">Description</label>
                                 <textarea
                                     name="description"
                                     rows={4}
                                     value={eventData.description}
                                     onChange={handleInputChange}
-                                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                                    className="mt-1.5 block w-full px-4 py-3 border border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all"
                                     placeholder="Tell people what your event is about..."
                                 />
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700">Category</label>
+                                <label className="block text-sm font-semibold text-gray-700">Category</label>
                                 <select
                                     name="category"
                                     value={eventData.category}
                                     onChange={handleInputChange}
-                                    className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                                    className="mt-1.5 block w-full px-4 py-3 border border-gray-200 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-all"
                                 >
                                     <option>Conference</option>
                                     <option>Workshop</option>
                                     <option>Concert</option>
                                     <option>Meetup</option>
-                                    <option>party</option>
+                                    <option>Party</option>
                                 </select>
                             </div>
 
@@ -298,7 +299,7 @@ const CreateEvent = () => {
                                             />
                                         </div>
                                         <div className="w-full sm:w-32">
-                                            <label className="block text-xs font-medium text-gray-500 mb-1">Price ($)</label>
+                                            <label className="block text-xs font-medium text-gray-500 mb-1">Price (₹)</label>
                                             <input
                                                 type="number"
                                                 min="0"
@@ -394,7 +395,7 @@ const CreateEvent = () => {
                                                     <p className="text-xs text-gray-500">{ticket.capacity} available</p>
                                                 </div>
                                                 <div className="text-sm font-bold text-gray-900">
-                                                    {Number(ticket.price) === 0 ? 'Free' : `$${ticket.price}`}
+                                                    {Number(ticket.price) === 0 ? 'Free' : `₹${ticket.price}`}
                                                 </div>
                                             </li>
                                         ))}
